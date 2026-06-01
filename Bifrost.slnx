@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/Bifrost/" />
+  <Folder Name="/Bifrost/Cli/">
+    <Project Path="Bifrost/Cli/BifrostCli.csproj" />
+  </Folder>
+  <Project Path="Bifrost/Bifrost.csproj" />
+  <Project Path="BifrostAstap/BifrostAstap.csproj" />
+  <Project Path="BifrostDemo/BifrostDemo.csproj" />
+</Solution>

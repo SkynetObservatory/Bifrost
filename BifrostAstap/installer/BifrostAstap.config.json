@@ -1,0 +1,24 @@
+{
+  // "solveMode" selects the solver strategy.
+  //   "grid"   - robust grid-search solve (default, tolerates a poor
+  //              FITS header pointing of up to a few degrees)
+  //   "direct" - single-shot solve at the header pointing (faster,
+  //              fails if the mount is more than ~1 FOV off-target)
+  "solveMode": "grid",
+
+  // "gaiaCachePath" overrides where BifrostAstap looks for the Gaia
+  // catalog tiles. Leave empty (or remove the key) to use the default
+  // "_gaiaCache" subfolder next to BifrostAstap.exe.
+  //
+  // Useful on mini-PCs where C: is too small for the 432 MB catalog —
+  // move the cache to a larger drive and point this at it.
+  //
+  // Accepts an absolute path, a path relative to the executable, or a
+  // path containing environment variables (e.g. %USERPROFILE%).
+  //
+  // Examples:
+  //   "gaiaCachePath": "D:\\Astro\\_gaiaCache"
+  //   "gaiaCachePath": "%PROGRAMDATA%\\Bifrost\\_gaiaCache"
+  //   "gaiaCachePath": "..\\..\\shared\\_gaiaCache"
+  "gaiaCachePath": ""
+}

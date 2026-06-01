@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Bifrost bundle MSI installer (WiX v6). See build.ps1 in this folder. -->
+<!-- No custom actions, no embedded executables run during install,
+     and no network access. Everything is declarative table content so
+     Defender's ML classifier has nothing dropper-shaped to flag. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <?define ProductName       = "Bifrost" ?>
+  <?define ProductVersion    = "1.0.2" ?>
+  <?define Manufacturer      = "Bifrost" ?>
+  <?define ProductUrl        = "https://skynetobservatory.space/Bifrost/" ?>
+  <?define UpgradeCode       = "7A4E3C2D-9F8B-4A5E-8D7C-6B5A4F3E2D1C" ?>
+  <?define DotnetDownloadUrl = "https://dotnet.microsoft.com/en-us/download/dotnet/8.0/runtime" ?>
+
+  <Package Name="$(ProductName)"
+           Manufacturer="$(Manufacturer)"
+           Version="$(ProductVersion)"
+           UpgradeCode="$(UpgradeCode)"
+           Compressed="yes"
+           Scope="perMachine"
+           InstallerVersion="500">
+
+    <SummaryInformation Description="$(ProductName) $(ProductVersion) Setup"
+                        Manufacturer="$(Manufacturer)" />
+
+    <MajorUpgrade
+        DowngradeErrorMessage="A newer version of $(ProductName) is already installed."
+        AllowSameVersionUpgrades="yes" />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Property Id="ARPHELPLINK"      Value="$(ProductUrl)" />
+    <Property Id="ARPURLINFOABOUT"  Value="$(ProductUrl)" />
+    <Property Id="ARPURLUPDATEINFO" Value="$(ProductUrl)" />
+    <Property Id="ARPCONTACT"       Value="$(ProductUrl)" />
+    <Property Id="ARPPRODUCTICON"   Value="bifrost.ico" />
+
+    <Icon Id="bifrost.ico" SourceFile="installer\bifrost.ico" />
+
+    <Property Id="DOTNET_DESKTOP_RUNTIME">
+      <DirectorySearch Id="DotnetSearchRoot"
+                       Path="[ProgramFiles64Folder]dotnet\shared\Microsoft.WindowsDesktop.App"
+                       Depth="0" />
+    </Property>
+
+    <Launch
+        Condition="DOTNET_DESKTOP_RUNTIME OR REMOVE OR Installed"
+        Message="Bifrost requires Microsoft .NET 8 Desktop Runtime (or any later major version). Please install it from $(DotnetDownloadUrl) and run this Setup again." />
+
+    <!-- Install layout -->
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="$(ProductName)">
+        <Directory Id="GAIACACHEFOLDER" Name="_gaiaCache" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="StartMenuDir" Name="$(ProductName)" />
+    </StandardDirectory>
+
+    <!-- Features -->
+    <Feature Id="MainFeature" Title="$(ProductName)" Level="1" Display="expand"
+             AllowAdvertise="no" AllowAbsent="no">
+      <ComponentGroupRef Id="ProductFiles" />
+      <ComponentRef Id="GaiaCacheDir" />
+      <ComponentRef Id="StartMenuShortcuts" />
+    </Feature>
+
+    <!-- Components -->
+    <ComponentGroup Id="ProductFiles" Directory="INSTALLFOLDER">
+
+      <!-- Plate-solving library (single copy; the CLI publish supplies it) -->
+      <Component Id="BifrostLib">
+        <File Source="Bifrost\Cli\publish\Bifrost.dll" KeyPath="yes" />
+      </Component>
+
+      <!-- BifrostCli (terminal CLI with JSON output) -->
+      <Component Id="BifrostCliExe">
+        <File Id="BifrostCliExe" Source="Bifrost\Cli\publish\BifrostCli.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="BifrostCliDll">
+        <File Source="Bifrost\Cli\publish\BifrostCli.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="BifrostCliDeps">
+        <File Source="Bifrost\Cli\publish\BifrostCli.deps.json" KeyPath="yes" />
+      </Component>
+      <Component Id="BifrostCliRuntimeConfig">
+        <File Source="Bifrost\Cli\publish\BifrostCli.runtimeconfig.json" KeyPath="yes" />
+      </Component>
+
+      <!-- BifrostDemo (WinForms harness) -->
+      <Component Id="BifrostDemoExe">
+        <File Id="BifrostDemoExe" Source="BifrostDemo\publish\BifrostDemo.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="BifrostDemoDll">
+        <File Source="BifrostDemo\publish\BifrostDemo.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="BifrostDemoDeps">
+        <File Source="BifrostDemo\publish\BifrostDemo.deps.json" KeyPath="yes" />
+      </Component>
+      <Component Id="BifrostDemoRuntimeConfig">
+        <File Source="BifrostDemo\publish\BifrostDemo.runtimeconfig.json" KeyPath="yes" />
+      </Component>
+
+      <!-- Readme -->
+      <Component Id="Readme">
+        <File Source="installer\AppReadme.txt" Name="readme.txt" KeyPath="yes" />
+      </Component>
+
+    </ComponentGroup>
+
+    <Component Id="GaiaCacheDir" Directory="GAIACACHEFOLDER" Permanent="yes"
+               Guid="4B1D2A3E-6F7B-4E5C-8D9F-1A2B3C4D5E6F">
+      <CreateFolder>
+        <util:PermissionEx User="Users" GenericAll="yes" />
+      </CreateFolder>
+    </Component>
+
+    <Component Id="StartMenuShortcuts" Directory="StartMenuDir"
+               Guid="2E5C7D9F-3A4B-4C5D-9E6F-7A8B9C0D1E2F">
+      <RegistryValue Root="HKCU"
+                     Key="Software\$(Manufacturer)\$(ProductName)"
+                     Name="StartMenuShortcuts"
+                     Type="integer"
+                     Value="1"
+                     KeyPath="yes" />
+      <Shortcut Id="DemoShortcut"
+                Name="BifrostDemo"
+                Description="Bifrost plate-solver test harness"
+                Target="[#BifrostDemoExe]"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="bifrost.ico" />
+      <Shortcut Id="CliPromptShortcut"
+                Name="Bifrost CLI (cmd)"
+                Description="Open a command prompt in the Bifrost install folder"
+                Target="[%ComSpec]"
+                Arguments="/K cd /d &quot;[INSTALLFOLDER]&quot;"
+                WorkingDirectory="INSTALLFOLDER" />
+      <Shortcut Id="ReadmeShortcut"
+                Name="$(ProductName) readme"
+                Target="[INSTALLFOLDER]readme.txt"
+                WorkingDirectory="INSTALLFOLDER" />
+      <RemoveFolder Id="RemoveStartMenuDir" On="uninstall" />
+    </Component>
+
+    <!-- UI -->
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="installer-msi\License.rtf" />
+
+  </Package>
+</Wix>

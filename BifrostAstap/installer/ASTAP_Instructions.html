@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BifrostAstap — Setup Guide</title>
+<style>
+  @page { size: Letter; margin: 0.8in 0.85in 0.85in 0.85in; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    color: #1d2330;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    margin: 0;
+  }
+  h1 {
+    font-size: 26pt;
+    margin: 0 0 4pt 0;
+    letter-spacing: -0.5px;
+    color: #0c1322;
+  }
+  h2 {
+    font-size: 14pt;
+    margin: 22pt 0 8pt 0;
+    color: #0c1322;
+    border-bottom: 1.5px solid #c9d2e0;
+    padding-bottom: 3pt;
+  }
+  h3 {
+    font-size: 11.5pt;
+    margin: 14pt 0 4pt 0;
+    color: #0c1322;
+  }
+  .subtitle {
+    color: #5a6680;
+    font-size: 11pt;
+    margin-bottom: 18pt;
+    border-bottom: 1px solid #e1e6ee;
+    padding-bottom: 12pt;
+  }
+  p { margin: 0 0 8pt 0; }
+  ul, ol { margin: 0 0 8pt 20pt; padding: 0; }
+  li { margin: 2pt 0; }
+  code {
+    font-family: "Consolas", "Courier New", monospace;
+    background: #eef1f6;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 9.5pt;
+    color: #2a3140;
+  }
+  pre {
+    font-family: "Consolas", "Courier New", monospace;
+    background: #f4f6fa;
+    border: 1px solid #d9deea;
+    border-left: 3px solid #4a6fb8;
+    padding: 8pt 11pt;
+    font-size: 9.5pt;
+    line-height: 1.4;
+    border-radius: 3px;
+    white-space: pre-wrap;
+    margin: 6pt 0 10pt 0;
+    color: #1c2230;
+  }
+  .callout {
+    background: #fdf6e4;
+    border-left: 3px solid #c9a44e;
+    padding: 7pt 11pt;
+    margin: 8pt 0 12pt 0;
+    border-radius: 3px;
+    font-size: 10pt;
+  }
+  .callout.info {
+    background: #ecf3fb;
+    border-left-color: #4a6fb8;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6pt 0 12pt 0;
+    font-size: 10pt;
+  }
+  th, td {
+    text-align: left;
+    padding: 5pt 8pt;
+    border-bottom: 1px solid #d9deea;
+    vertical-align: top;
+  }
+  th {
+    background: #f4f6fa;
+    font-weight: 600;
+    color: #1c2230;
+  }
+  td code { background: #ffffff; border: 1px solid #d9deea; }
+  .footer {
+    margin-top: 22pt;
+    border-top: 1px solid #d9deea;
+    padding-top: 6pt;
+    font-size: 8.5pt;
+    color: #7a849c;
+  }
+</style>
+</head>
+<body>
+
+<h1>BifrostAstap</h1>
+<div class="subtitle">Setup guide using N.I.N.A. as the host — version 1.0.5</div>
+
+<p>
+BifrostAstap is a drop-in replacement for the ASTAP plate-solving
+executable. Any imaging client that already drives ASTAP from the
+command line — including N.I.N.A. — will run against BifrostAstap with
+no protocol changes. This guide walks through installation, the Gaia
+catalog cache, and pointing N.I.N.A. at the new solver, and finishes
+with the two solver modes you can pick between.
+</p>
+
+<h2>1. What's in the box</h2>
+<ul>
+  <li><code>bifrost-astap.exe</code> — the ASTAP-compatible CLI (renamed in 1.0.5 from <code>BifrostAstap.exe</code>; see callout below)</li>
+  <li><code>Bifrost.dll</code> — the underlying plate-solving library</li>
+  <li><code>BifrostDemo.exe</code> — WinForms test harness (handy for verifying the cache is set up correctly before pointing N.I.N.A. at the solver)</li>
+  <li><code>BifrostAstap.config.json</code> — solver-mode and cache-path settings</li>
+  <li><code>_gaiaCache\</code> — empty folder for the Gaia DR3 catalog tiles</li>
+</ul>
+
+<h2>2. Install BifrostAstap</h2>
+<ol>
+  <li>Double-click <code>BifrostAstap-1.0.5.msi</code> to launch the Windows Installer.</li>
+  <li>
+    If .NET 8 (or later) Desktop Runtime is not detected, the installer
+    will show a clear error message with the Microsoft download URL and
+    abort. Install the runtime from
+    <a href="https://dotnet.microsoft.com/en-us/download/dotnet/8.0/runtime">dotnet.microsoft.com</a>,
+    then re-run the .msi.
+  </li>
+  <li>
+    Accept the default install location (<code>C:\Program Files\BifrostAstap</code>)
+    or choose your own. The rest of this guide assumes the default.
+  </li>
+  <li>
+    The installer creates Start Menu shortcuts for the bundled
+    BifrostDemo and the readme. No system PATH changes are made.
+  </li>
+</ol>
+
+<div class="callout">
+  <strong>Upgrading from 1.0.4 or earlier?</strong> The executable was
+  renamed from <code>BifrostAstap.exe</code> to
+  <code>bifrost-astap.exe</code> in 1.0.5 to bypass an over-eager
+  Microsoft Defender heuristic. Existing N.I.N.A. configurations that
+  point at the old name will need to be updated (see section 4).
+</div>
+
+<h2>3. Populate the Gaia catalog cache</h2>
+<p>
+BifrostAstap solves entirely offline against a local Gaia DR3 catalog.
+The catalog tiles are <strong>not</strong> bundled with the installer —
+they are a separate download (~432 MB).
+</p>
+<ol>
+  <li>Download the catalog archive (one <code>.bif</code> file per HEALPix tile).</li>
+  <li>Extract the <code>.bif</code> files into:
+    <pre>C:\Program Files\BifrostAstap\_gaiaCache</pre>
+  </li>
+  <li>
+    That's it — no index file, no registry entry. BifrostAstap finds
+    the tiles by scanning that folder at solve time.
+  </li>
+</ol>
+
+<div class="callout info">
+  <strong>Short on C: space?</strong> Mini-PCs with small system
+  drives often can't spare 432 MB. You can place the cache on a
+  different drive and tell BifrostAstap where it is using the
+  <code>gaiaCachePath</code> setting in
+  <code>BifrostAstap.config.json</code> — see section 5.
+</div>
+
+<h2>4. Configure N.I.N.A.</h2>
+<p>
+N.I.N.A. already speaks ASTAP. The only change is pointing it at the
+BifrostAstap executable instead of ASTAP's.
+</p>
+<ol>
+  <li>Open N.I.N.A. → <strong>Options</strong> → <strong>Plate Solving</strong>.</li>
+  <li>Set <strong>Plate Solver</strong> to <strong>ASTAP</strong>.
+      (Optionally set <strong>Blind Solver</strong> to ASTAP as well.)</li>
+  <li>Under the <strong>ASTAP</strong> section, set
+      <strong>ASTAP Location</strong> to:
+    <pre>C:\Program Files\BifrostAstap\bifrost-astap.exe</pre>
+  </li>
+  <li>Leave the rest of the ASTAP settings at their defaults — search
+      radius, downsample, etc. are ignored by BifrostAstap (which uses
+      its own configuration file; see section 5).</li>
+  <li>Click <strong>Test Plate Solver</strong> or run a quick capture
+      to verify the round-trip works end-to-end.</li>
+</ol>
+
+<div class="callout info">
+  <strong>Verify the cache first, outside N.I.N.A.</strong> The
+  bundled <code>BifrostDemo.exe</code> (Start Menu →
+  <em>BifrostAstap</em> → <em>BifrostDemo</em>) lets you point at any
+  FITS image, watch every stage of the pipeline, and confirm that the
+  Gaia catalog is being read. It's the fastest way to rule out a bad
+  cache before debugging N.I.N.A. integration.
+</div>
+
+<div class="callout">
+  <strong>No external Gaia download from N.I.N.A.</strong> Unlike
+  ASTAP, BifrostAstap doesn't read N.I.N.A.'s "ASTAP star database"
+  setting. The catalog source is always the <code>_gaiaCache</code>
+  folder next to <code>bifrost-astap.exe</code>.
+</div>
+
+<h2>5. Configuration — <code>BifrostAstap.config.json</code></h2>
+<p>
+BifrostAstap reads <code>BifrostAstap.config.json</code> from its
+install folder at every solve. The file ships with sensible defaults
+and exposes two keys:
+</p>
+
+<h3>5.1 <code>solveMode</code> — direct vs grid</h3>
+<table>
+  <thead>
+    <tr><th style="width:18%">Mode</th><th>Behavior</th><th style="width:28%">Use when</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>"grid"</code><br><em>(default)</em></td>
+      <td>
+        Robust grid-search solve. Walks a 2°-radius grid of pointing
+        hypotheses around the FITS header RA/Dec, runs all cells in
+        parallel, and accepts the first one that matches.
+        Tolerates a poor pointing — including the typical 1–2°
+        offsets you see with a guidescope-on-OAG setup or a freshly
+        polar-aligned mount.
+      </td>
+      <td>Almost always. This is the safe default and N.I.N.A.'s plate
+          solving workflows will be happy with it.</td>
+    </tr>
+    <tr>
+      <td><code>"direct"</code></td>
+      <td>
+        Single-shot solve at the FITS header pointing. Faster (one
+        attempt, no parallel grid) but only succeeds if the mount is
+        within roughly one field of view of the header coordinates.
+      </td>
+      <td>You have a well-modeled mount, a confirmed sync, and want
+          the fastest possible solve — for example, during a plate-solve
+          centering loop where each successive frame is already on target.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>5.2 <code>gaiaCachePath</code> — relocating the catalog</h3>
+<p>
+By default, BifrostAstap looks for the Gaia tiles in the
+<code>_gaiaCache</code> folder next to the executable
+(<code>C:\Program Files\BifrostAstap\_gaiaCache</code>). On mini-PCs
+or systems with a small C: partition, you'll often want the catalog
+on a larger drive. Set <code>gaiaCachePath</code> to override the
+location.
+</p>
+<p>The value accepts:</p>
+<ul>
+  <li>an <strong>absolute path</strong>, e.g. <code>D:\Astro\_gaiaCache</code></li>
+  <li>a <strong>relative path</strong> (resolved from the executable folder), e.g. <code>..\..\shared\_gaiaCache</code></li>
+  <li>a path containing <strong>environment variables</strong>, e.g. <code>%PROGRAMDATA%\Bifrost\_gaiaCache</code></li>
+</ul>
+<p>
+Leaving the value empty (or removing the key entirely) restores the
+default behavior.
+</p>
+
+<h3>5.3 Editing the config file</h3>
+<p>The file lives at:</p>
+<pre>C:\Program Files\BifrostAstap\BifrostAstap.config.json</pre>
+<p>Default contents:</p>
+<pre>{
+  "solveMode": "grid",
+  "gaiaCachePath": ""
+}</pre>
+<p>Example — fastest mode, catalog on a data drive:</p>
+<pre>{
+  "solveMode": "direct",
+  "gaiaCachePath": "D:\\Astro\\_gaiaCache"
+}</pre>
+<p>
+Note the doubled backslashes — JSON requires them inside strings. A
+forward slash works just as well: <code>"D:/Astro/_gaiaCache"</code>.
+</p>
+
+<div class="callout">
+  Editing a file under <code>C:\Program Files</code> requires
+  administrator rights. Open Notepad (or your editor) with
+  <em>"Run as administrator"</em> before saving.
+</div>
+
+<p>
+Changes take effect on the next solve — no restart of N.I.N.A. or the
+mount is needed. An unreadable, missing, or malformed config file
+silently falls back to <code>"grid"</code> mode and the default cache
+location.
+</p>
+
+<h2>6. Troubleshooting</h2>
+<ul>
+  <li>
+    <strong>N.I.N.A. reports "ASTAP not found"</strong> — double-check
+    the <em>ASTAP Location</em> path; it must point at the
+    <code>bifrost-astap.exe</code> file (not a folder, not a shortcut).
+  </li>
+  <li>
+    <strong>Every solve fails immediately</strong> — most often the
+    Gaia cache is empty or unreachable. Verify the cache folder
+    contains the <code>.bif</code> tile files, and — if you set
+    <code>gaiaCachePath</code> — that the path is correct and the
+    BifrostAstap process has read access to it.
+  </li>
+  <li>
+    <strong>Solves time out only on wide pointings</strong> — you may
+    be in <code>"direct"</code> mode with a mount that's more than ~1
+    FOV off the header. Switch <code>solveMode</code> to
+    <code>"grid"</code>.
+  </li>
+  <li>
+    <strong>".NET runtime not found" at launch</strong> — install the
+    .NET 8 Desktop Runtime from Microsoft and re-run the executable.
+    Any major version 8 or later (9, 10, ...) works.
+  </li>
+</ul>
+
+<div class="footer">
+  BifrostAstap is part of the Bifrost plate-solving suite.
+  Bifrost.dll, BifrostCli, and BifrostDemo ship in a separate
+  installer for direct library/CLI use.
+</div>
+
+</body>
+</html>

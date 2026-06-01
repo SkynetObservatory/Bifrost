@@ -1,0 +1,48 @@
+# Build output
+bin/
+obj/
+publish/
+installer/Output/
+BifrostAstap/installer/Output/
+installer-msi/Output/
+BifrostAstap/installer-msi/Output/
+
+# WiX intermediate / debug symbols
+*.wixpdb
+*.wixobj
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userprefs
+*.userosscache
+*.sln.docstates
+
+# Rider / JetBrains
+.idea/
+*.DotSettings.user
+
+# Test results
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+
+# Python caches (for tools/)
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Gaia catalog data — too large for source control. Built locally via
+# tools/build_gaia_cache.py; the .bif files are a separate download.
+_gaiaCache/
+_gaia/
+*.ecsv
+*.bif
+*.npy
+*.npz
+
+# Test FITS images — too large for GitHub's 100 MB per-file limit.
+# Sample images live alongside the golden-solution PS3 .txt sidecars in
+# Test_Samples/. Push the sidecars; not the binaries.
+*.fits

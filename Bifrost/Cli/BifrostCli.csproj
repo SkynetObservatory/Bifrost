@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>BifrostCli</RootNamespace>
+    <AssemblyName>BifrostCli</AssemblyName>
+    <!-- Run on .NET 8 and any later major (9, 10, ...) without recompile. -->
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bifrost.csproj" />
+  </ItemGroup>
+</Project>

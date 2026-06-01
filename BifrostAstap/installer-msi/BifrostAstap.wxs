@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- BifrostAstap MSI installer (WiX v6). See build.ps1 in this folder. -->
+<!-- No custom actions, no embedded executables run during install,
+     and no network access. Everything is declarative table content so
+     Defender's ML classifier has nothing dropper-shaped to flag. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <?define ProductName       = "BifrostAstap" ?>
+  <?define ProductVersion    = "1.0.5" ?>
+  <?define Manufacturer      = "Bifrost" ?>
+  <?define ProductUrl        = "https://skynetobservatory.space/Bifrost/" ?>
+  <?define UpgradeCode       = "8B5F2A1C-3D4E-4F5A-9B6C-1D2E3F4A5B6C" ?>
+  <?define DotnetDownloadUrl = "https://dotnet.microsoft.com/en-us/download/dotnet/8.0/runtime" ?>
+
+  <Package Name="$(ProductName)"
+           Manufacturer="$(Manufacturer)"
+           Version="$(ProductVersion)"
+           UpgradeCode="$(UpgradeCode)"
+           Compressed="yes"
+           Scope="perMachine"
+           InstallerVersion="500">
+
+    <SummaryInformation Description="$(ProductName) $(ProductVersion) Setup"
+                        Manufacturer="$(Manufacturer)" />
+
+    <MajorUpgrade
+        DowngradeErrorMessage="A newer version of $(ProductName) is already installed."
+        AllowSameVersionUpgrades="yes" />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- ARP / Add-Remove Programs metadata -->
+    <Property Id="ARPHELPLINK"      Value="$(ProductUrl)" />
+    <Property Id="ARPURLINFOABOUT"  Value="$(ProductUrl)" />
+    <Property Id="ARPURLUPDATEINFO" Value="$(ProductUrl)" />
+    <Property Id="ARPCONTACT"       Value="$(ProductUrl)" />
+    <Property Id="ARPPRODUCTICON"   Value="bifrost.ico" />
+
+    <Icon Id="bifrost.ico" SourceFile="installer\bifrost.ico" />
+
+    <!-- .NET Desktop Runtime presence check (declarative; no custom action).
+         We confirm the Microsoft.WindowsDesktop.App share folder exists.
+         Version compatibility is enforced by the apphost+rollForward at
+         launch time, so a stale runtime fails loudly with the standard
+         .NET missing-version dialog rather than misbehaving silently. -->
+    <Property Id="DOTNET_DESKTOP_RUNTIME">
+      <DirectorySearch Id="DotnetSearchRoot"
+                       Path="[ProgramFiles64Folder]dotnet\shared\Microsoft.WindowsDesktop.App"
+                       Depth="0" />
+    </Property>
+
+    <Launch
+        Condition="DOTNET_DESKTOP_RUNTIME OR REMOVE OR Installed"
+        Message="BifrostAstap requires Microsoft .NET 8 Desktop Runtime (or any later major version). Please install it from $(DotnetDownloadUrl) and run this Setup again." />
+
+    <!-- Install layout -->
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="$(ProductName)">
+        <Directory Id="GAIACACHEFOLDER" Name="_gaiaCache" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="StartMenuDir" Name="$(ProductName)" />
+    </StandardDirectory>
+
+    <!-- Features -->
+
+    <Feature Id="MainFeature" Title="$(ProductName)" Level="1" Display="expand"
+             AllowAdvertise="no" AllowAbsent="no">
+      <ComponentGroupRef Id="ProductFiles" />
+      <ComponentRef Id="ConfigFile" />
+      <ComponentRef Id="GaiaCacheDir" />
+      <ComponentRef Id="StartMenuShortcuts" />
+    </Feature>
+
+    <!-- Components -->
+
+
+    <ComponentGroup Id="ProductFiles" Directory="INSTALLFOLDER">
+
+      <!-- BifrostAstap (CLI / ASTAP-compatible wrapper).
+           Output assembly was renamed from BifrostAstap.exe to
+           bifrost-astap.exe in 1.0.5; existing N.I.N.A. configs that
+           point at the old name will need to be updated. -->
+      <Component Id="BifrostAstapExe">
+        <File Id="BifrostAstapExe" Source="BifrostAstap\publish\bifrost-astap.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="BifrostAstapDll">
+        <File Source="BifrostAstap\publish\bifrost-astap.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="BifrostAstapDeps">
+        <File Source="BifrostAstap\publish\bifrost-astap.deps.json" KeyPath="yes" />
+      </Component>
+      <Component Id="BifrostAstapRuntimeConfig">
+        <File Source="BifrostAstap\publish\bifrost-astap.runtimeconfig.json" KeyPath="yes" />
+      </Component>
+
+      <!-- Plate-solving library -->
+      <Component Id="BifrostLib">
+        <File Source="BifrostAstap\publish\Bifrost.dll" KeyPath="yes" />
+      </Component>
+
+      <!-- BifrostDemo (WinForms harness) -->
+      <Component Id="BifrostDemoExe">
+        <File Id="BifrostDemoExe" Source="BifrostDemo\publish\BifrostDemo.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="BifrostDemoDll">
+        <File Source="BifrostDemo\publish\BifrostDemo.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="BifrostDemoDeps">
+        <File Source="BifrostDemo\publish\BifrostDemo.deps.json" KeyPath="yes" />
+      </Component>
+      <Component Id="BifrostDemoRuntimeConfig">
+        <File Source="BifrostDemo\publish\BifrostDemo.runtimeconfig.json" KeyPath="yes" />
+      </Component>
+
+      <!-- Readme -->
+      <Component Id="Readme">
+        <File Source="BifrostAstap\installer\AppReadme.txt" Name="readme.txt" KeyPath="yes" />
+      </Component>
+
+    </ComponentGroup>
+
+    <!-- Config file: NeverOverwrite preserves the user's edits across
+         upgrades. The component is still removed on uninstall. -->
+    <Component Id="ConfigFile" Directory="INSTALLFOLDER" NeverOverwrite="yes">
+      <File Source="BifrostAstap\installer\BifrostAstap.config.json" KeyPath="yes" />
+    </Component>
+
+    <!-- Empty _gaiaCache folder, writable by Users, preserved on uninstall
+         so the user's 432 MB catalog download isn't wiped out by accident. -->
+    <Component Id="GaiaCacheDir" Directory="GAIACACHEFOLDER" Permanent="yes"
+               Guid="5C2D1A4F-7B8E-4F5C-9D1E-2F3A4B5C6D7E">
+      <CreateFolder>
+        <util:PermissionEx User="Users" GenericAll="yes" />
+      </CreateFolder>
+    </Component>
+
+    <!-- Start Menu shortcuts. The HKCU registry write satisfies MSI's
+         "non-advertised shortcut needs a KeyPath in HKCU" rule. -->
+    <Component Id="StartMenuShortcuts" Directory="StartMenuDir" Guid="3F8D7B2E-4A1C-4F5E-9C6D-2E3F4A5B6C7D">
+      <RegistryValue Root="HKCU"
+                     Key="Software\$(Manufacturer)\$(ProductName)"
+                     Name="StartMenuShortcuts"
+                     Type="integer"
+                     Value="1"
+                     KeyPath="yes" />
+      <Shortcut Id="DemoShortcut"
+                Name="BifrostDemo"
+                Description="Bifrost plate-solver test harness"
+                Target="[#BifrostDemoExe]"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="bifrost.ico" />
+      <Shortcut Id="ReadmeShortcut"
+                Name="$(ProductName) readme"
+                Target="[INSTALLFOLDER]readme.txt"
+                WorkingDirectory="INSTALLFOLDER" />
+      <RemoveFolder Id="RemoveStartMenuDir" On="uninstall" />
+    </Component>
+
+    <!-- UI -->
+
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="installer-msi\License.rtf" />
+
+  </Package>
+</Wix>
